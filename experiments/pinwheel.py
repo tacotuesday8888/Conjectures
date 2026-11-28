@@ -5,7 +5,8 @@ Checking maximum cyclic gaps gives the least period vector supported by a word.
 Clipping deadlines at the greatest of these gaps preserves box membership.
 """
 from fractions import Fraction
-from itertools import combinations_with_replacement
+from functools import cache
+from itertools import combinations_with_replacement, product
 
 WORDS = (
     "CBADECBADF",
@@ -76,6 +77,39 @@ def verify_rounding_obstruction():
           f"maximum legal prefix {horizon} days")
 
 
+def verify_cutoff_22_obstruction():
+    """A, B, C denote the one, three, and six tasks in the three period groups.
+
+    A valid schedule induces a symbol word with at least one A per 5 days,
+    at least three B per 11 days, and at least six C per 12 days. An infinite
+    such word would give a cycle in the graph of admissible 11-symbol suffixes.
+    """
+    periods = (5,) + (11,) * 3 + (12,) * 6
+    modified = sum(Fraction(1, p + (p >= 11)) for p in periods)
+    assert modified < TARGET + Fraction(1, 22)
+    assert sum(Fraction(1, p) for p in periods) > TARGET
+    suffixes = {"".join(word) for word in product("ABC", repeat=11)
+                if word.count("B") >= 3
+                and all("A" in word[start:start + 5] for start in range(7))}
+    edges = {s: [s[1:] + x for x in "ABC"
+                 if s[1:] + x in suffixes and (s + x).count("C") >= 6]
+             for s in suffixes}
+    active = set()
+
+    @cache
+    def longest_path(s):
+        assert s not in active, "a cycle defeats the grouped-window obstruction"
+        active.add(s)
+        distance = max((1 + longest_path(t) for t in edges[s]), default=0)
+        active.remove(s)
+        return distance
+
+    longest = max(longest_path(s) for s in suffixes)
+    print(f"Cutoff 22: {periods}, modified density {modified}, "
+          f"{len(suffixes)} suffixes, {sum(map(len, edges.values()))} transitions, "
+          f"longest path {longest} edges")
+
+
 def main():
     boxes = [maximum_gaps(word) for word in WORDS]
     for word, gaps in zip(WORDS, boxes, strict=True):
@@ -99,6 +133,7 @@ def main():
         display = tuple("unbounded" if p == cap else p for p in profile)
         print(display, lower)
     verify_rounding_obstruction()
+    verify_cutoff_22_obstruction()
 
 
 if __name__ == "__main__":

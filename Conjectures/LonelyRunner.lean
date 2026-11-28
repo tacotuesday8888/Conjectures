@@ -1,5 +1,5 @@
 import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Data.Real.Basic
+import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -127,7 +127,9 @@ theorem nineteen_witness :
     decide
   intro v hv
   obtain ⟨lo, hi⟩ := hc v hv
-  exact apart_of_remainder 19 38 227 v (by decide) (by decide) lo hi
+  have h := apart_of_remainder 19 38 227 v (by decide) (by decide) lo hi
+  norm_num only [Nat.cast_ofNat, show (19 : ℝ) * 38 = 722 by norm_num] at h
+  exact h
 
 #print axioms apart_of_remainder
 #print axioms nineteen_witness

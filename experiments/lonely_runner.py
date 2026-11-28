@@ -38,7 +38,44 @@ def check_budget(speeds, p):
     return True
 
 
+def check_release_obstruction():
+    """For each prime, identify exactly which two anchors survive the short speeds."""
+    for p in range(5, 500):
+        if any(p % j == 0 for j in range(2, 1 + int(p**0.5))):
+            continue
+        small = tuple(range(1, p - 2))
+        speeds = small + (p, 2 * p - 2)
+        survivors = {a for a in range(1, p)
+                     if is_witness(small, p, a * p - 1, p * p)}
+        assert survivors == {pow(p - 2, -1, p), p - 1}
+        assert not first_releases(speeds, p, p)
+        assert is_witness(speeds, p, 2 * p + 1, 2 * p * (p - 1))
+    print("First-shift failure family and alternate witness checked at all primes from 5 to 499.")
+
+
+def check_exact_forbidden_pairs():
+    """At a left shift, nonmultiples of p fail on at most two nonzero anchors."""
+    for p in (2, 3, 5, 7, 11, 13, 17, 19):
+        for w in (p, 2 * p, 3 * p):
+            for v in range(1, 5 * p * p):
+                if v % p == 0:
+                    continue
+                q = v // w
+                excluded = {(r * pow(v, -1, p)) % p for r in (q, q + 1)} - {0}
+                direct = {a for a in range(1, p)
+                          if not is_witness([v], p, a * w - 1, p * w)}
+                assert excluded == direct
+    speeds = (*range(1, 15), 19, 20, 21, 38)
+    roots = [(r * pow(v, -1, 19)) % 19 for v in speeds if v % 19
+             for r in (v // 19, v // 19 + 1) if r % 19]
+    assert len(roots) == 18 and sum(roots) % 19 == 5
+    assert set(range(1, 19)) - set(roots) == {6, 9, 14, 18}
+    print("Exact residue pairs agree with circular distances; the sum detects a surviving anchor at equality.")
+
+
 def main():
+    check_release_obstruction()
+    check_exact_forbidden_pairs()
     for p in (3, 5, 7, 11):
         # All subsets of this bounded window, including the endpoints.
         top = min(2 * p, p + 7)

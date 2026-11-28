@@ -21,7 +21,7 @@ private theorem card_forbidden_le {p v : ℕ} (hp : p.Prime) (hv : ¬p ∣ v) (b
         intro heq
         have hdiv : p ∣ a := (hp.dvd_mul.mp (Nat.dvd_of_mod_eq_zero heq)).resolve_right hv
         exact (Nat.not_dvd_of_pos_of_lt (by omega) hap) hdiv
-      omega
+      exact Nat.pos_of_ne_zero h0
     · intro a ha c hc heq
       have haI := (Finset.mem_Ico.mp (Finset.mem_filter.mp ha).1).2
       have hcI := (Finset.mem_Ico.mp (Finset.mem_filter.mp hc).1).2

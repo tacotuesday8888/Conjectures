@@ -32,27 +32,26 @@ def PublishedClaim : Prop :=
   G.Connected → 5 ≤ G.girth →
     ∀ m, IsLeastDegreeMode G m → ∀ D, TotallyDominates G D → m + 1 ≤ D.card
 
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
 private theorem noTriangle (hg : 5 ≤ G.egirth) {x y z : V}
     (hxy : G.Adj x y) (hyz : G.Adj y z) (hzx : G.Adj z x) : False := by
   let w : G.Walk x x := .cons hxy (.cons hyz (.cons hzx .nil))
   have hw : w.IsCycle := by
     apply Walk.isCycle_iff_isPath_tail_and_le_length.mpr
-    simp [w, Walk.isPath_def, hxy.ne, hyz.ne, hzx.ne, Ne.symm hxy.ne,
-      Ne.symm hyz.ne, Ne.symm hzx.ne]
-  have h := hg.trans (egirth_le_length hw)
+    simp [w, Walk.isPath_def, hyz.ne, hzx.ne, Ne.symm hxy.ne]
+  have h := hg.trans hw.egirth_le_length
   change (5 : ℕ∞) ≤ 3 at h
   norm_num at h
 
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
 private theorem noSquare (hg : 5 ≤ G.egirth) {v a d b : V}
     (hva : G.Adj v a) (had : G.Adj a d) (hdb : G.Adj d b) (hbv : G.Adj b v)
     (hvd : v ≠ d) (hab : a ≠ b) : False := by
   let w : G.Walk v v := .cons hva (.cons had (.cons hdb (.cons hbv .nil)))
   have hw : w.IsCycle := by
     apply Walk.isCycle_iff_isPath_tail_and_le_length.mpr
-    simp [w, Walk.isPath_def, hva.ne, had.ne, hdb.ne, hbv.ne,
-      Ne.symm hva.ne, Ne.symm had.ne, Ne.symm hdb.ne, Ne.symm hbv.ne,
-      hvd, Ne.symm hvd, hab, Ne.symm hab]
-  have h := hg.trans (egirth_le_length hw)
+    simp [w, Walk.isPath_def, had.ne, hdb.ne, hbv.ne, Ne.symm hva.ne, Ne.symm hvd, hab]
+  have h := hg.trans hw.egirth_le_length
   change (5 : ℕ∞) ≤ 4 at h
   norm_num at h
 
@@ -109,7 +108,7 @@ set_option maxHeartbeats 4000000
 /-- The 30-vertex simple graph giving the counterexample. -/
 def witness : SimpleGraph (Fin 30) where
   Adj i j := testEdge i j = true
-  symm := by decide
+  symm := ⟨by decide⟩
   loopless := ⟨by decide⟩
 
 instance : DecidableRel witness.Adj := fun i j => inferInstanceAs (Decidable (testEdge i j = true))
@@ -121,7 +120,7 @@ private theorem core_dominates : TotallyDominates witness core := by
   decide
 
 private theorem connected_witness : witness.Connected := by
-  apply connected_iff_exists_forall_reachable.mpr
+  apply (connected_iff_exists_forall_reachable witness).mpr
   refine ⟨0, fun v => ?_⟩
   obtain ⟨d, hd, hdv⟩ := core_dominates v
   have step (i j : Fin 30) (h : witness.Adj i j) : witness.Reachable i j := h.reachable
@@ -155,22 +154,23 @@ private theorem mem_common {i j k : Fin 30} (hik : witness.Adj i k) (hjk : witne
 private theorem girth_lower : 5 ≤ witness.egirth := by
   apply le_egirth.mpr
   intro r w hw
-  apply ENat.coe_le_coe.mpr
+  apply ENat.natCast_le_natCast.mpr
   have hlen := hw.three_le_length
   by_contra! hsmall
   have h01 := w.adj_getVert_succ (i := 0) (by omega)
   have h12 := w.adj_getVert_succ (i := 1) (by omega)
   have h23 := w.adj_getVert_succ (i := 2) (by omega)
   have h0 := w.getVert_zero
-  have hlast := w.getVert_length
   have hc : w.length = 3 ∨ w.length = 4 := by omega
   rcases hc with h | h
-  · rw [h, ← h0] at hlast
+  · have hlast : w.getVert 3 = w.getVert 0 :=
+      (w.getVert_of_length_le (by omega)).trans h0.symm
     rw [show 2 + 1 = 3 from rfl, hlast] at h23
     have hm := mem_common h01 h12.symm
     rw [adjacent_common _ _ h23.symm] at hm
     exact Finset.notMem_empty _ hm
-  · rw [h, ← h0] at hlast
+  · have hlast : w.getVert 4 = w.getVert 0 :=
+      (w.getVert_of_length_le (by omega)).trans h0.symm
     have h34 := w.adj_getVert_succ (i := 3) (by omega)
     rw [show 3 + 1 = 4 from rfl, hlast] at h34
     have distinct (a b : ℕ) (ha : a ≤ 3) (hb : b ≤ 3) (hne : a ≠ b) :
@@ -189,9 +189,10 @@ theorem witness_girth : witness.girth = 5 := by
     apply Walk.isCycle_iff_isPath_tail_and_le_length.mpr
     constructor
     · rw [Walk.isPath_def]
+      change [(1 : Fin 30), 8, 20, 12, 0].Nodup
       decide
     · decide
-  have hup : witness.egirth ≤ (5 : ℕ) := egirth_le_length hw
+  have hup : witness.egirth ≤ (5 : ℕ) := hw.egirth_le_length
   have h : witness.egirth = 5 := le_antisymm hup girth_lower
   simp [SimpleGraph.girth, h]
 
@@ -206,6 +207,23 @@ private theorem mode_six : IsLeastDegreeMode witness 6 := by
       Finset.filter_eq_empty_iff.mpr (fun {v} _ he => by have := hbounded v; omega)
     simp [frequency, hzero]
 
+/-- The minimum cardinality is exactly six. The general degree lemma forces all
+six highest-degree vertices into any candidate of size less than six. -/
+theorem witness_total_domination :
+    IsLeast {n : ℕ | ∃ D, TotallyDominates witness D ∧ D.card = n} 6 := by
+  have hc : core.card = 6 := by decide
+  refine ⟨⟨core, core_dominates, hc⟩, ?_⟩
+  rintro n ⟨D, hD, rfl⟩
+  by_contra! hsmall
+  have hcore : ∀ d ∈ core, witness.degree d = 6 := by decide
+  have hin : core ⊆ D := by
+    intro d hd
+    apply high_degree_mem witness girth_lower D hD d
+    rw [hcore d hd]
+    omega
+  have := Finset.card_le_card hin
+  omega
+
 /-- This explicit connected graph satisfies the girth hypothesis and has a
 six-element totally dominating set, while its smallest modal degree is six. -/
 theorem conjecture253_counterexample : ¬ PublishedClaim witness := by
@@ -217,6 +235,7 @@ theorem conjecture253_counterexample : ¬ PublishedClaim witness := by
 #print axioms outside_degree_add_dominating_neighbors_le
 #print axioms high_degree_mem
 #print axioms witness_girth
+#print axioms witness_total_domination
 #print axioms conjecture253_counterexample
 
 end Conjectures.Graffiti253

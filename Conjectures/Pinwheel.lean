@@ -6,6 +6,7 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-! Integer pinwheel scheduling with minimum period five (Kawamura 2025, Conjecture 1).
 The theorem below certifies six tasks with arbitrary integer periods. -/
@@ -41,6 +42,19 @@ private theorem schedulable_of_cycle {k L : ℕ} (p : Fin k → ℕ)
   refine ⟨fun d => word (d : ZMod L), fun i day => ?_⟩
   obtain ⟨off, h⟩ := check i (day : ZMod L)
   exact ⟨off, by simpa using h⟩
+
+/-- Round robin works when no period is shorter than the number of tasks. -/
+theorem round_robin {n : ℕ} (p : Fin (n + 1) → ℕ) (fits : ∀ i, n + 1 ≤ p i) :
+    Schedulable p := by
+  apply schedulable_mono (p := fun _ => n + 1) _ fits
+  apply schedulable_of_cycle (L := n + 1) _ (fun r => r)
+  intro i r
+  let target : ZMod (n + 1) := i
+  let gap := target - r
+  refine ⟨⟨gap.val, ZMod.val_lt gap⟩, ?_⟩
+  change r + (gap.val : ZMod (n + 1)) = target
+  rw [ZMod.natCast_zmod_val]
+  exact add_sub_cancel r target
 
 /-- Numeric letters encode the six tasks in each printed cyclic word. -/
 private def readWord {L : ℕ} (letters : List (Fin 6)) (r : ZMod L) : Fin 6 :=
@@ -144,13 +158,15 @@ theorem six_tasks (p : Fin 6 → ℕ) (ordered : Monotone p) (minimum : p 0 = 5)
     have bound3 := reciprocal_bound (positive 3) (show p 3 ≤ 7 by omega)
     have bound4 := reciprocal_bound (positive 4) (show p 4 ≤ 8 by omega)
     have bound5 := reciprocal_bound (positive 5) (show p 5 ≤ 8 by omega)
-    linarith
+    norm_num [one_div] at budget bound1 bound2 bound3 bound4 bound5
+    linarith only [budget, bound1, bound2, bound3, bound4, bound5]
   · have bound1 := reciprocal_bound (positive 1) (show p 1 ≤ 6 by omega)
     have bound2 := reciprocal_bound (positive 2) (show p 2 ≤ 6 by omega)
     have bound3 := reciprocal_bound (positive 3) (show p 3 ≤ 6 by omega)
     have bound4 := reciprocal_bound (positive 4) (show p 4 ≤ 9 by omega)
     have bound5 := reciprocal_bound (positive 5) (show p 5 ≤ 11 by omega)
-    linarith
+    norm_num [one_div] at budget bound1 bound2 bound3 bound4 bound5
+    linarith only [budget, bound1, bound2, bound3, bound4, bound5]
   · have bound1 := reciprocal_bound (positive 1) (show p 1 ≤ 6 by omega)
     have bound2 := reciprocal_bound (positive 2) (show p 2 ≤ 6 by omega)
     have bound3 := reciprocal_bound (positive 3) (show p 3 ≤ 6 by omega)
@@ -158,19 +174,23 @@ theorem six_tasks (p : Fin 6 → ℕ) (ordered : Monotone p) (minimum : p 0 = 5)
     have bound5 : (0 : ℚ) < 1 / (p 5 : ℚ) := by
       have : (0 : ℚ) < (p 5 : ℚ) := by exact_mod_cast positive 5
       positivity
-    linarith
+    rw [one_div] at bound5
+    norm_num [one_div] at budget bound1 bound2 bound3 bound4
+    linarith only [budget, bound1, bound2, bound3, bound4, bound5]
   · have bound1 := reciprocal_bound (positive 1) (show p 1 ≤ 5 by omega)
     have bound2 := reciprocal_bound (positive 2) (show p 2 ≤ 7 by omega)
     have bound3 := reciprocal_bound (positive 3) (show p 3 ≤ 7 by omega)
     have bound4 := reciprocal_bound (positive 4) (show p 4 ≤ 9 by omega)
     have bound5 := reciprocal_bound (positive 5) (show p 5 ≤ 9 by omega)
-    linarith
+    norm_num [one_div] at budget bound1 bound2 bound3 bound4 bound5
+    linarith only [budget, bound1, bound2, bound3, bound4, bound5]
   · have bound1 := reciprocal_bound (positive 1) (show p 1 ≤ 5 by omega)
     have bound2 := reciprocal_bound (positive 2) (show p 2 ≤ 6 by omega)
     have bound3 := reciprocal_bound (positive 3) (show p 3 ≤ 6 by omega)
     have bound4 := reciprocal_bound (positive 4) (show p 4 ≤ 9 by omega)
     have bound5 := reciprocal_bound (positive 5) (show p 5 ≤ 14 by omega)
-    linarith
+    norm_num [one_div] at budget bound1 bound2 bound3 bound4 bound5
+    linarith only [budget, bound1, bound2, bound3, bound4, bound5]
   · have bound1 := reciprocal_bound (positive 1) (show p 1 ≤ 5 by omega)
     have bound2 := reciprocal_bound (positive 2) (show p 2 ≤ 6 by omega)
     have bound3 := reciprocal_bound (positive 3) (show p 3 ≤ 6 by omega)
@@ -178,13 +198,16 @@ theorem six_tasks (p : Fin 6 → ℕ) (ordered : Monotone p) (minimum : p 0 = 5)
     have bound5 : (0 : ℚ) < 1 / (p 5 : ℚ) := by
       have : (0 : ℚ) < (p 5 : ℚ) := by exact_mod_cast positive 5
       positivity
-    linarith
+    rw [one_div] at bound5
+    norm_num [one_div] at budget bound1 bound2 bound3 bound4
+    linarith only [budget, bound1, bound2, bound3, bound4, bound5]
   · have bound1 := reciprocal_bound (positive 1) (show p 1 ≤ 5 by omega)
     have bound2 := reciprocal_bound (positive 2) (show p 2 ≤ 5 by omega)
     have bound3 := reciprocal_bound (positive 3) (show p 3 ≤ 7 by omega)
     have bound4 := reciprocal_bound (positive 4) (show p 4 ≤ 9 by omega)
     have bound5 := reciprocal_bound (positive 5) (show p 5 ≤ 13 by omega)
-    linarith
+    norm_num [one_div] at budget bound1 bound2 bound3 bound4 bound5
+    linarith only [budget, bound1, bound2, bound3, bound4, bound5]
   · have bound1 := reciprocal_bound (positive 1) (show p 1 ≤ 5 by omega)
     have bound2 := reciprocal_bound (positive 2) (show p 2 ≤ 5 by omega)
     have bound3 := reciprocal_bound (positive 3) (show p 3 ≤ 7 by omega)
@@ -192,7 +215,9 @@ theorem six_tasks (p : Fin 6 → ℕ) (ordered : Monotone p) (minimum : p 0 = 5)
     have bound5 : (0 : ℚ) < 1 / (p 5 : ℚ) := by
       have : (0 : ℚ) < (p 5 : ℚ) := by exact_mod_cast positive 5
       positivity
-    linarith
+    rw [one_div] at bound5
+    norm_num [one_div] at budget bound1 bound2 bound3 bound4
+    linarith only [budget, bound1, bound2, bound3, bound4, bound5]
   · have bound1 := reciprocal_bound (positive 1) (show p 1 ≤ 5 by omega)
     have bound2 := reciprocal_bound (positive 2) (show p 2 ≤ 5 by omega)
     have bound3 := reciprocal_bound (positive 3) (show p 3 ≤ 6 by omega)
@@ -200,8 +225,154 @@ theorem six_tasks (p : Fin 6 → ℕ) (ordered : Monotone p) (minimum : p 0 = 5)
     have bound5 : (0 : ℚ) < 1 / (p 5 : ℚ) := by
       have : (0 : ℚ) < (p 5 : ℚ) := by exact_mod_cast positive 5
       positivity
+    rw [one_div] at bound5
+    norm_num [one_div] at budget bound1 bound2 bound3 bound4
+    linarith only [budget, bound1, bound2, bound3, bound4, bound5]
+
+/-- The full minimum-five statement for every nonempty instance of size at most six. -/
+theorem at_most_six_tasks {n : ℕ} (p : Fin (n + 1) → ℕ) (size : n + 1 ≤ 6)
+    (ordered : Monotone p) (minimum : p 0 = 5) (budget : density p ≤ 13 / 15) :
+    Schedulable p := by
+  by_cases six : n = 5
+  · subst n
+    exact six_tasks p ordered minimum budget
+  · apply round_robin
+    intro i
+    have := ordered (Fin.zero_le i)
+    omega
+
+/-- Kawamura's sharpness family (2025, p. 356). For positive `M` its density is
+13/15 + 1/M. A six-day block containing all six tasks must have distinct entries,
+but a suitably chosen such block contains two executions of the period-five task. -/
+theorem sharpness_family (M : ℕ) : ¬ Schedulable ![5, 6, 6, 6, 6, M] := by
+  rintro ⟨s, hs⟩
+  obtain ⟨offF, hF⟩ := hs 5 0
+  let d : ℤ := offF.val
+  have atF : s d = 5 := by simpa [d] using hF
+  obtain ⟨offA, hA⟩ := hs 0 (d - 5)
+  have aShort : offA.val < 5 := offA.isLt
+  let t : ℤ := d - 5 + offA.val
+  have atA : s t = 0 := hA
+  have near : 0 ≤ d - t ∧ d - t < 6 := by dsimp [t]; omega
+  let window (j : Fin 6) := s (t + (j.val : ℤ))
+  have covers : Function.Surjective window := by
+    intro i
+    by_cases last : i = 5
+    · subst i
+      refine ⟨⟨(d - t).toNat, by omega⟩, ?_⟩
+      change s (t + ↑(d - t).toNat) = 5
+      have eq : t + ↑(d - t).toNat = d := by omega
+      rwa [eq]
+    · have bound : (![5, 6, 6, 6, 6, M] : Fin 6 → ℕ) i ≤ 6 := by
+        fin_cases i <;> simp_all
+      obtain ⟨off, h⟩ := hs i t
+      exact ⟨⟨off.val, lt_of_lt_of_le off.isLt bound⟩, h⟩
+  have unique : Function.Injective window := Finite.injective_iff_surjective.mpr covers
+  obtain ⟨again, hAgain⟩ := hs 0 (t + 1)
+  have isShort : again.val < 5 := again.isLt
+  let j : Fin 6 := ⟨again.val + 1, by omega⟩
+  have first : window 0 = 0 := by simpa [window] using atA
+  have second : window j = 0 := by
+    change s (t + ((again.val + 1 : ℕ) : ℤ)) = 0
+    convert hAgain using 1 <;> push_cast <;> ring
+  have same := congrArg Fin.val (unique (first.trans second.symm))
+  change 0 = again.val + 1 at same
+  omega
+
+/-- Reserve the multiples of five for a new task. The remaining integer days,
+in increasing order, have indices `r` and dates `r + r / 4 + 1`. -/
+theorem reserve_every_fifth {n : ℕ} (p : Fin n → ℕ)
+    (available : Schedulable (fun i => 4 * p i / 5)) :
+    Schedulable (Fin.cons 5 p) := by
+  obtain ⟨s, hs⟩ := available
+  let schedule (day : ℤ) : Fin (n + 1) :=
+    if day % 5 = 0 then 0 else (s (4 * day / 5)).succ
+  refine ⟨schedule, fun i day => ?_⟩
+  induction i using Fin.cases with
+  | zero =>
+    let shift := ((-day) % 5).toNat
+    have fits : shift < 5 := by dsimp [shift]; omega
+    refine ⟨⟨shift, fits⟩, ?_⟩
+    change schedule (day + (shift : ℤ)) = 0
+    have reserved : (day + (shift : ℤ)) % 5 = 0 := by dsimp [shift]; omega
+    simp [schedule, reserved]
+  | succ j =>
+    obtain ⟨k, hk⟩ := hs j (4 * day / 5)
+    let r : ℤ := 4 * day / 5 + (k.val : ℤ)
+    let t : ℤ := r + r / 4 + 1
+    have hklen := k.isLt
+    change k.val < 4 * p j / 5 at hklen
+    have between : day ≤ t ∧ t < day + (p j : ℤ) := by dsimp [t, r]; omega
+    have free : t % 5 ≠ 0 := by dsimp [t]; omega
+    have index : 4 * t / 5 = r := by dsimp [t]; omega
+    let shift := (t - day).toNat
+    have fits : shift < p j := by dsimp [shift]; omega
+    have sameDay : day + (shift : ℤ) = t := by dsimp [shift]; omega
+    refine ⟨⟨shift, fits⟩, ?_⟩
+    change schedule (day + (shift : ℤ)) = j.succ
+    rw [sameDay]
+    simpa [schedule, free, index, r] using congrArg Fin.succ hk
+
+/-- For periods outside the finite rounding obstruction, removing every fifth
+day increases the total density by a factor of at most 51/40. -/
+private theorem rate_after_reservation {a : ℕ} (pos : 0 < a)
+    (ratio : 40 * a ≤ 51 * (4 * a / 5)) :
+    (1 : ℚ) / ((4 * a / 5 : ℕ) : ℚ) ≤ (51 / 40) * (1 / (a : ℚ)) := by
+  have pos' : 0 < 4 * a / 5 := by omega
+  have hq : (0 : ℚ) < ((4 * a / 5 : ℕ) : ℚ) := by exact_mod_cast pos'
+  have ha : (0 : ℚ) < (a : ℚ) := by exact_mod_cast pos
+  calc
+    _ ≤ (51 : ℚ) / (40 * (a : ℚ)) := by
+      apply (div_le_div_iff₀ hq (by positivity)).2
+      simpa only [one_mul] using
+        (show (40 : ℚ) * (a : ℚ) ≤ 51 * ((4 * a / 5 : ℕ) : ℚ) by exact_mod_cast ratio)
+    _ = _ := by rw [← div_div]; ring
+
+/-- Beyond 46 the rounding inequality always holds, regardless of residue. -/
+theorem rounding_from_47 {a : ℕ} (ha : 47 ≤ a) : 40 * a ≤ 51 * (4 * a / 5) := by
+  have cases : a = 47 ∨ a = 48 ∨ a = 49 ∨ a = 50 ∨ 51 ≤ a := by omega
+  rcases cases with rfl | rfl | rfl | rfl | large <;> omega
+
+/-- A reduction to the published 17/20 schedulability theorem. The external
+theorem is an explicit premise. The result applies to any number of remaining tasks. -/
+theorem reduce_to_seventeen_twentieths {n : ℕ} (p : Fin (n + 1) → ℕ)
+    (all_schedulable : ∀ q : Fin (n + 1) → ℕ, (∀ i, 4 ≤ q i) →
+      density q ≤ 17 / 20 → Schedulable q)
+    (periods : ∀ i, 5 ≤ p i)
+    (rounding : ∀ i, 40 * p i ≤ 51 * (4 * p i / 5))
+    (budget : density (Fin.cons 5 p) ≤ 13 / 15) : Schedulable (Fin.cons 5 p) := by
+  apply reserve_every_fifth
+  apply all_schedulable
+  · intro i
+    have := periods i
+    omega
+  · have sumBound : density (fun i => 4 * p i / 5) ≤ (51 / 40) * density p := by
+      unfold density
+      rw [Finset.mul_sum]
+      exact Finset.sum_le_sum (fun i _ => rate_after_reservation (by have := periods i; omega) (rounding i))
+    have total : (1 : ℚ) / 5 + density p ≤ 13 / 15 := by
+      simpa [density, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ] using budget
     linarith
 
+/-- Thus a counterexample with all further periods at least 47 would contradict
+the minimum-four 17/20 theorem of Fujiwara, Gutowski, Ouchi and Wolff. -/
+theorem reduce_when_others_at_least_47 {n : ℕ} (p : Fin (n + 1) → ℕ)
+    (all_schedulable : ∀ q : Fin (n + 1) → ℕ, (∀ i, 4 ≤ q i) →
+      density q ≤ 17 / 20 → Schedulable q)
+    (long_periods : ∀ i, 47 ≤ p i)
+    (budget : density (Fin.cons 5 p) ≤ 13 / 15) : Schedulable (Fin.cons 5 p) :=
+  reduce_to_seventeen_twentieths p all_schedulable
+    (fun i => by have := long_periods i; omega)
+    (fun i => rounding_from_47 (long_periods i)) budget
+
+#print axioms reduce_when_others_at_least_47
+#print axioms reserve_every_fifth
+#print axioms rounding_from_47
+#print axioms reduce_to_seventeen_twentieths
+
+#print axioms at_most_six_tasks
+#print axioms sharpness_family
+#print axioms round_robin
 #print axioms six_tasks
 
 end Conjectures.Pinwheel

@@ -1,5 +1,7 @@
 """Recheck the Graffiti.pc 253 witness with the Python standard library."""
 
+import argparse
+import random
 from collections import Counter, deque
 from itertools import combinations
 
@@ -44,11 +46,105 @@ def verify():
     assert frequencies == {1: 5, 2: 5, 3: 5, 4: 5, 5: 4, 6: 6}
     core = set(range(6))
     assert all(core & neighborhood for neighborhood in neighbors)
+    packing = [13, 15, 19, 25, 22, 28]
+    assert all(not (neighbors[u] & neighbors[v]) for u, v in combinations(packing, 2))
     print(f"30 vertices, {len(EDGES)} edges, connected, girth 5.")
     print(f"Degree frequencies: {dict(sorted(frequencies.items()))}")
     print("Unique modal degree 6. Vertices 0 through 5 totally dominate.")
+    print(f"Pairwise disjoint open neighborhoods at {packing} imply the minimum is six.")
     print("Adjacency bit masks:", [sum(1 << v for v in a) for a in neighbors])
 
 
+def search_trial(rng, size):
+    """Keep the core at constant degree while varying all outside degrees."""
+    neighbors = [set() for _ in range(size)]
+
+    def attach(first, second):
+        neighbors[first].add(second)
+        neighbors[second].add(first)
+
+    def detach(first, second):
+        neighbors[first].remove(second)
+        neighbors[second].remove(first)
+
+    def new_vertex():
+        neighbors.append(set())
+        return len(neighbors) - 1
+
+    def admissible(first, second):
+        # No existing path of length 1, 2 or 3 may join the two vertices.
+        if second in neighbors[first] or neighbors[first] & neighbors[second]:
+            return False
+        return all(not (neighbors[v] & neighbors[second]) for v in neighbors[first])
+
+    inclusion = rng.uniform(0.6, 1)
+    for first in range(0, size - 1, 2):
+        attach(first, first + 1)
+    if size % 2:
+        attach(size - 2, size - 1)
+    for first, second in combinations(range(size), 2):
+        if second not in neighbors[first] and not (neighbors[first] & neighbors[second]):
+            if rng.random() <= inclusion:
+                shared = new_vertex()
+                attach(first, shared)
+                attach(second, shared)
+    for v in range(size):
+        while len(neighbors[v]) < size:
+            attach(v, new_vertex())
+
+    outside = range(size, len(neighbors))
+    if len(outside) > (size - 1) ** 2:
+        return None
+    moves = [(u, v) for u, v in combinations(outside, 2) if admissible(u, v)]
+    rng.shuffle(moves)
+
+    def penalty():
+        counts = Counter(len(neighbors[v]) for v in outside)
+        return sum(max(0, count - size + 1) ** 2 for count in counts.values())
+
+    def edges():
+        return sorted((u, v) for u, near in enumerate(neighbors) for v in near if u < v)
+
+    score = penalty()
+    if score == 0:
+        return edges()
+    for _ in range(3500):
+        if not moves:
+            break
+        u, v = rng.choice(moves)
+        if v in neighbors[u]:
+            detach(u, v)
+            undo = attach
+        elif admissible(u, v):
+            attach(u, v)
+            undo = detach
+        else:
+            continue
+        proposal = penalty()
+        if proposal == 0:
+            return edges()
+        if proposal > score and rng.random() > 0.08 ** (proposal - score):
+            undo(u, v)
+        else:
+            score = proposal
+    return None
+
+
+def rediscover():
+    rng = random.Random(253)
+    for trial in range(1, 655):
+        for size in (5, 7, 6):
+            found = search_trial(rng, size)
+            if found is not None:
+                assert found == EDGES
+                print(f"Rediscovered the recorded edge list in round {trial}, core size {size}.")
+                return
+    raise AssertionError("Deterministic search did not recover the recorded witness")
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rediscover", action="store_true", help="also replay the seeded search")
+    if parser.parse_args().rediscover:
+        rediscover()
     verify()
