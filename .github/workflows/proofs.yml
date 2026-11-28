@@ -1,5 +1,8 @@
 name: Check proofs
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -14,7 +17,7 @@ jobs:
           use-mathlib-cache: "false"
           use-github-cache: "false"
       - name: Retrieve pinned dependency artifacts
-        run: lake exe cache get $(sed -n 's/^import \(Mathlib[^ ]*\)$/\1/p' Conjectures/*.lean | sort -u)
+        run: lake exe cache get $(sed -nE 's/^(public )?import (Mathlib[^ ]*)$/\2/p' Conjectures/*.lean | sort -u)
       - name: Compile every proof
         run: lake build
       - name: Audit theorem axioms

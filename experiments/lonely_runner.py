@@ -2,6 +2,7 @@
 
 from fractions import Fraction
 from itertools import combinations
+from math import gcd
 
 
 def is_witness(speeds, count, numerator, denominator):
@@ -39,18 +40,23 @@ def check_budget(speeds, p):
 
 
 def check_release_obstruction():
-    """For each prime, identify exactly which two anchors survive the short speeds."""
+    """Check unit and nonunit anchors for prime and composite runner counts."""
     for p in range(5, 500):
-        if any(p % j == 0 for j in range(2, 1 + int(p**0.5))):
-            continue
         small = tuple(range(1, p - 2))
         speeds = small + (p, 2 * p - 2)
-        survivors = {a for a in range(1, p)
-                     if is_witness(small, p, a * p - 1, p * p)}
-        assert survivors == {pow(p - 2, -1, p), p - 1}
-        assert not first_releases(speeds, p, p)
+        for a in range(p):
+            g = gcd(a, p)
+            if g > 1:
+                blocker = p // g
+            else:
+                inverse = pow(a, -1, p)
+                blocker = inverse if inverse <= p - 3 else 2 * p - 2
+            assert blocker in speeds
+            assert not is_witness([blocker], p, a * p - 1, p * p)
+            assert not is_witness([blocker], p, (p - a) * p + 1, p * p)
         assert is_witness(speeds, p, 2 * p + 1, 2 * p * (p - 1))
-    print("First-shift failure family and alternate witness checked at all primes from 5 to 499.")
+        assert is_witness(speeds, p - 2, 1, p - 2)
+    print("Both shifts fail and the optimum is attained for every count from 5 through 499.")
 
 
 def check_exact_forbidden_pairs():

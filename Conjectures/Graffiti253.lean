@@ -1,6 +1,8 @@
-import Mathlib.Combinatorics.SimpleGraph.Finite
-import Mathlib.Combinatorics.SimpleGraph.Girth
-import Mathlib.Tactic.NormNum
+module
+
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Combinatorics.SimpleGraph.Girth
+public import Mathlib.Tactic.NormNum
 
 /-!
 # Graffiti.pc Conjecture 253
@@ -8,6 +10,8 @@ import Mathlib.Tactic.NormNum
 The counterexample is a connected graph with girth five. Two initial lemmas
 record the restriction on high-degree vertices that guided the search.
 -/
+
+@[expose] public section
 
 namespace Conjectures.Graffiti253
 
@@ -94,13 +98,13 @@ theorem high_degree_mem (hg : 5 ≤ G.egirth) (D : Finset V) (hD : TotallyDomina
 
 /-- Bit `j` of row `i` records the edge between vertices `i` and `j`.
 The independent Python verifier constructs the same rows from an edge list. -/
-private def rows : Array Nat := #[
+def rows : Array Nat := #[
   28866, 491777, 3671560, 29362244, 234881824, 805309584,
   9, 33, 5242898, 278548, 36, 40, 613416961, 1, 268435969,
   2, 413138946, 2, 553648642, 4, 268439812, 536936452,
   536871176, 69640, 335806472, 16, 16781328, 65552, 17907744, 6557728]
 
-private def testEdge (i j : Fin 30) : Bool := (rows[i.val]!).testBit j.val
+def testEdge (i j : Fin 30) : Bool := (rows[i.val]!).testBit j.val
 
 set_option maxRecDepth 10000
 set_option maxHeartbeats 4000000
@@ -196,16 +200,25 @@ theorem witness_girth : witness.girth = 5 := by
   have h : witness.egirth = 5 := le_antisymm hup girth_lower
   simp [SimpleGraph.girth, h]
 
-private theorem mode_six : IsLeastDegreeMode witness 6 := by
+/-- Six vertices have degree six, and every other degree is less frequent. -/
+theorem witness_unique_mode : frequency witness 6 = 6 ∧
+    ∀ k, k ≠ 6 → frequency witness k < frequency witness 6 := by
   have hbounded : ∀ i : Fin 30, witness.degree i ≤ 6 := by decide
-  have hfreq : ∀ i : Fin 7, frequency witness i.val ≤ frequency witness 6 := by decide
+  have hsix : frequency witness 6 = 6 := by decide
   have hstrict : ∀ i : Fin 6, frequency witness i.val < frequency witness 6 := by decide
-  refine ⟨fun k => ?_, fun k hk => hstrict ⟨k, hk⟩⟩
-  by_cases h : k < 7
-  · exact hfreq ⟨k, h⟩
+  refine ⟨hsix, fun k hk => ?_⟩
+  by_cases h : k < 6
+  · exact hstrict ⟨k, h⟩
   · have hzero : (Finset.univ.filter (fun v => witness.degree v = k)) = ∅ :=
       Finset.filter_eq_empty_iff.mpr (fun {v} _ he => by have := hbounded v; omega)
+    rw [hsix]
     simp [frequency, hzero]
+
+private theorem mode_six : IsLeastDegreeMode witness 6 := by
+  refine ⟨fun k => ?_, fun k hk => witness_unique_mode.2 k (Nat.ne_of_lt hk)⟩
+  rcases eq_or_ne k 6 with rfl | h
+  · exact le_rfl
+  · exact (witness_unique_mode.2 k h).le
 
 /-- The minimum cardinality is exactly six. The general degree lemma forces all
 six highest-degree vertices into any candidate of size less than six. -/
@@ -234,6 +247,7 @@ theorem conjecture253_counterexample : ¬ PublishedClaim witness := by
 
 #print axioms outside_degree_add_dominating_neighbors_le
 #print axioms high_degree_mem
+#print axioms witness_unique_mode
 #print axioms witness_girth
 #print axioms witness_total_domination
 #print axioms conjecture253_counterexample

@@ -1,3 +1,5 @@
-import Conjectures.LonelyRunner
-import Conjectures.Pinwheel
-import Conjectures.Graffiti253
+module
+
+public import Conjectures.ReleaseFamily
+public import Conjectures.Pinwheel
+public import Conjectures.Graffiti253

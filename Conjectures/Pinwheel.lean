@@ -1,15 +1,19 @@
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.Order.Field.Basic
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Data.Rat.Cast.Order
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
+module
+
+public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.Order.Field.Basic
+public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.Data.Rat.Cast.Order
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Tactic.FinCases
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Ring
 
 /-! Integer pinwheel scheduling with minimum period five (Kawamura 2025, Conjecture 1).
 The theorem below certifies six tasks with arbitrary integer periods. -/
+
+@[expose] public section
 
 namespace Conjectures.Pinwheel
 
@@ -274,7 +278,8 @@ theorem sharpness_family (M : ℕ) : ¬ Schedulable ![5, 6, 6, 6, 6, M] := by
   have first : window 0 = 0 := by simpa [window] using atA
   have second : window j = 0 := by
     change s (t + ((again.val + 1 : ℕ) : ℤ)) = 0
-    convert hAgain using 1 <;> push_cast <;> ring
+    have date : t + ((again.val + 1 : ℕ) : ℤ) = t + 1 + again.val := by omega
+    rwa [date]
   have same := congrArg Fin.val (unique (first.trans second.symm))
   change 0 = again.val + 1 at same
   omega
