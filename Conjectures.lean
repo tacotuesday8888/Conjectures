@@ -1,0 +1,3 @@
+import Conjectures.LonelyRunner
+import Conjectures.Pinwheel
+import Conjectures.Graffiti253

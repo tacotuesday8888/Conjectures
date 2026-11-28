@@ -1,0 +1,27 @@
+name: Check proofs
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          auto-config: "false"
+          build: "false"
+          use-mathlib-cache: "false"
+          use-github-cache: "false"
+      - name: Retrieve pinned dependency artifacts
+        run: lake exe cache get $(sed -n 's/^import \(Mathlib[^ ]*\)$/\1/p' Conjectures/*.lean | sort -u)
+      - name: Compile every proof
+        run: lake build
+      - name: Audit theorem axioms
+        run: lake env lean Audit.lean
+      - name: Replay experiments and check archived papers
+        run: |
+          python3 experiments/lonely_runner.py
+          python3 experiments/pinwheel.py
+          python3 experiments/domination.py
+          sha256sum -c docs/papers/SHA256SUMS
