@@ -19,6 +19,7 @@ lake env lean Audit.lean
 python3 experiments/domination.py --rediscover
 python3 experiments/lonely_runner.py
 python3 experiments/pinwheel.py
+python3 experiments/pinwheel_certificate.py
 shasum -a 256 -c docs/papers/SHA256SUMS
 ```
 

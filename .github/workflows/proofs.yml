@@ -26,5 +26,6 @@ jobs:
         run: |
           python3 experiments/lonely_runner.py
           python3 experiments/pinwheel.py
+          python3 experiments/pinwheel_certificate.py
           python3 experiments/domination.py
           sha256sum -c docs/papers/SHA256SUMS

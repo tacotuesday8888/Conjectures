@@ -24,6 +24,16 @@ open Conjectures
 #check_foundations Runner.releaseFamily_witness
 #print axioms Runner.releaseFamily_exact
 #check_foundations Runner.releaseFamily_exact
+#print axioms Pinwheel.FiveObstruction.parameters
+#check_foundations Pinwheel.FiveObstruction.parameters
+#print axioms Pinwheel.FiveObstruction.finite_window_necessity
+#check_foundations Pinwheel.FiveObstruction.finite_window_necessity
+#print axioms Pinwheel.FiveObstruction.unschedulable_of_table
+#check_foundations Pinwheel.FiveObstruction.unschedulable_of_table
+#print axioms Pinwheel.FiveObstruction.verified
+#check_foundations Pinwheel.FiveObstruction.verified
+#print axioms Pinwheel.FiveObstruction.unschedulable
+#check_foundations Pinwheel.FiveObstruction.unschedulable
 #print axioms Pinwheel.obstruction_parameters
 #check_foundations Pinwheel.obstruction_parameters
 #print axioms Pinwheel.obstruction_unschedulable

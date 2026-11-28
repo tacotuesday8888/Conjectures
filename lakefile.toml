@@ -7,5 +7,10 @@ name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
 rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
 
+[[input_file]]
+name = "pinwheelFiveCertificate"
+path = "certificates/pinwheel-five.bin"
+
 [[lean_lib]]
 name = "Conjectures"
+needs = ["@/pinwheelFiveCertificate"]
